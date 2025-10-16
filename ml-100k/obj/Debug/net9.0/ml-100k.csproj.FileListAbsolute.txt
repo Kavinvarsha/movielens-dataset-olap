@@ -1,0 +1,14 @@
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\bin\Debug\net9.0\ml-100k.exe
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\bin\Debug\net9.0\ml-100k.deps.json
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\bin\Debug\net9.0\ml-100k.runtimeconfig.json
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\bin\Debug\net9.0\ml-100k.dll
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\bin\Debug\net9.0\ml-100k.pdb
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.AssemblyInfoInputs.cache
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.AssemblyInfo.cs
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.csproj.CoreCompileInputs.cache
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.dll
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\refint\ml-100k.dll
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.pdb
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ml-100k.genruntimeconfig.cache
+C:\Users\kavinvarsha.janakira\Downloads\ml-100k\ml-100k\obj\Debug\net9.0\ref\ml-100k.dll
