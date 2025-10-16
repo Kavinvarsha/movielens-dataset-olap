@@ -1,4 +1,4 @@
-namespace MovieLensAnalytics.Model
+namespace MovieLens10M.Model
 {
     public class Rating
     {

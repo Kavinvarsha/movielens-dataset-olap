@@ -1,9 +1,9 @@
-namespace MovieLensAnalytics.Model
+namespace MovieLens10M.Model
 {
     public class Movie
     {
-        public int MovieId { get; set; }
-        public string Title { get; set; } = string.Empty;
-        public string[] Genres { get; set; } = Array.Empty<string>();
+        public int Id { get; set; }
+        public string Title { get; set; }
+        public string[] Genres { get; set; }
     }
 }

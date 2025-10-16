@@ -1,118 +1,113 @@
-using MovieLensAnalytics.Model;
+using MovieLens10M.Model;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Threading;
+using System.Threading.Tasks;
 
-namespace MovieLensAnalytics.Controller
+namespace MovieLens10M.Controller
 {
     public class ReportController
     {
-        private readonly List<Movie> Movies;
-        private readonly List<Rating> Ratings;
-        private const int ChunkSize = 10000;
+        private readonly List<Movie> _movies;
+        private readonly List<Rating> _ratings;
+        private readonly List<Tag> _tags;
 
-        public ReportController(List<Movie> movies, List<Rating> ratings)
+        public ReportController(List<Movie> movies, List<Rating> ratings, List<Tag> tags)
         {
-            Movies = movies;
-            Ratings = ratings;
+            _movies = movies;
+            _ratings = ratings;
+            _tags = tags;
         }
-
-        // -------------------- NON-THREADED --------------------
-        public void GenerateReportsWithoutThreads(string folderPath)
+        public Dictionary<string, List<(string Movie, double Avg)>> GenerateReportsSingleThread()
         {
-            Directory.CreateDirectory(folderPath);
+            Console.WriteLine("Generating reports (Single Thread)...");
 
-            GenerateTop10Overall(Path.Combine(folderPath, "Top10Movies.csv"));
-            GenerateTop10ByGenre("Action", Path.Combine(folderPath, "Top10Action.csv"));
-            GenerateTop10ByGenre("Drama", Path.Combine(folderPath, "Top10Drama.csv"));
-            GenerateTop10ByGenre("Comedy", Path.Combine(folderPath, "Top10Comedy.csv"));
-            GenerateTop10ByGenre("Fantasy", Path.Combine(folderPath, "Top10Fantasy.csv"));
+            var reports = new Dictionary<string, List<(string, double)>>();
+
+            reports["Top10Overall"] = GetTop10Overall();
+            reports["Top10Action"] = GetTop10ByGenre("Action");
+            reports["Top10Drama"] = GetTop10ByGenre("Drama");
+            reports["Top10Comedy"] = GetTop10ByGenre("Comedy");
+            reports["Top10Tagged"] = GetTop10MostTagged();
+
+            return reports;
         }
-
-        // -------------------- THREADED --------------------
-        public void GenerateReportsWithThreads(string folderPath)
+        public Dictionary<string, List<(string Movie, double Avg)>> GenerateReportsMultiThread()
         {
-            Directory.CreateDirectory(folderPath);
+            Console.WriteLine("Generating reports (Multi Thread)...");
 
-            var ratingChunks = new List<List<Rating>>();
-            for (int i = 0; i < Ratings.Count; i += ChunkSize)
-                ratingChunks.Add(Ratings.Skip(i).Take(ChunkSize).ToList());
+            var reports = new Dictionary<string, List<(string, double)>>();
 
-            var threads = new List<Thread>
+            var tasks = new Dictionary<string, Task<List<(string, double)>>>()
             {
-                new Thread(() => GenerateTop10OverallThreaded(ratingChunks, Path.Combine(folderPath, "Top10Movies.csv"))),
-                new Thread(() => GenerateTop10ByGenreThreaded(ratingChunks, "Action", Path.Combine(folderPath, "Top10Action.csv"))),
-                new Thread(() => GenerateTop10ByGenreThreaded(ratingChunks, "Drama", Path.Combine(folderPath, "Top10Drama.csv"))),
-                new Thread(() => GenerateTop10ByGenreThreaded(ratingChunks, "Comedy", Path.Combine(folderPath, "Top10Comedy.csv"))),
-                new Thread(() => GenerateTop10ByGenreThreaded(ratingChunks, "Fantasy", Path.Combine(folderPath, "Top10Fantasy.csv")))
+                ["Top10Overall"] = Task.Run(() => GetTop10Overall()),
+                ["Top10Action"] = Task.Run(() => GetTop10ByGenre("Action")),
+                ["Top10Drama"] = Task.Run(() => GetTop10ByGenre("Drama")),
+                ["Top10Comedy"] = Task.Run(() => GetTop10ByGenre("Comedy")),
+                ["Top10Tagged"] = Task.Run(() => GetTop10MostTagged())
             };
 
-            foreach (var t in threads) t.Start();
-            foreach (var t in threads) t.Join();
+            Task.WaitAll(tasks.Values.ToArray());
+
+            foreach (var kv in tasks)
+                reports[kv.Key] = kv.Value.Result;
+
+            return reports;
         }
 
-        // -------------------- HELPER METHODS --------------------
-        private void GenerateTop10Overall(string path)
+        private List<(string, double)> GetTop10Overall()
         {
-            var top10 = Ratings.GroupBy(r => r.MovieId)
-                               .Select(g => new { MovieId = g.Key, Avg = g.Average(r => r.Score) })
-                               .OrderByDescending(x => x.Avg)
-                               .Take(10)
-                               .Select(x => $"{Movies.First(m => m.MovieId == x.MovieId).Title},{x.Avg:F2}");
-
-            File.WriteAllLines(path, top10);
+            return _ratings
+                .GroupBy(r => r.MovieId)
+                .Select(g => new
+                {
+                    MovieId = g.Key,
+                    Avg = g.Average(r => r.Score),
+                    Count = g.Count()
+                })
+                .Where(x => x.Count >= 100)
+                .OrderByDescending(x => x.Avg)
+                .Take(10)
+                .Select(x => (_movies.FirstOrDefault(m => m.Id == x.MovieId)?.Title ?? "Unknown", x.Avg))
+                .ToList();
         }
 
-        private void GenerateTop10ByGenre(string genre, string path)
+        private List<(string, double)> GetTop10ByGenre(string genre)
         {
-            var genreMovies = Movies.Where(m => m.Genres.Contains(genre)).Select(m => m.MovieId).ToHashSet();
+            var moviesInGenre = _movies
+                .Where(m => m.Genres.Contains(genre))
+                .Select(m => m.Id)
+                .ToHashSet();
 
-            var top10 = Ratings.Where(r => genreMovies.Contains(r.MovieId))
-                               .GroupBy(r => r.MovieId)
-                               .Select(g => new { MovieId = g.Key, Avg = g.Average(r => r.Score) })
-                               .OrderByDescending(x => x.Avg)
-                               .Take(10)
-                               .Select(x => $"{Movies.First(m => m.MovieId == x.MovieId).Title},{x.Avg:F2}");
-
-            File.WriteAllLines(path, top10);
+            return _ratings
+                .Where(r => moviesInGenre.Contains(r.MovieId))
+                .GroupBy(r => r.MovieId)
+                .Select(g => new
+                {
+                    MovieId = g.Key,
+                    Avg = g.Average(r => r.Score),
+                    Count = g.Count()
+                })
+                .Where(x => x.Count >= 50)
+                .OrderByDescending(x => x.Avg)
+                .Take(10)
+                .Select(x => (_movies.FirstOrDefault(m => m.Id == x.MovieId)?.Title ?? "Unknown", x.Avg))
+                .ToList();
         }
 
-        // -------------------- THREADED HELPERS --------------------
-        private void GenerateTop10OverallThreaded(List<List<Rating>> chunks, string path)
+        private List<(string, double)> GetTop10MostTagged()
         {
-            var partialResults = new List<(int MovieId, double Avg)>();
-            foreach (var chunk in chunks)
-                partialResults.AddRange(chunk.GroupBy(r => r.MovieId)
-                                            .Select(g => (g.Key, g.Average(r => r.Score))));
-
-            var finalTop10 = partialResults.GroupBy(x => x.MovieId)
-                                           .Select(g => (g.Key, g.Average(x => x.Avg)))
-                                           .OrderByDescending(x => x.Item2)
-                                           .Take(10)
-                                           .Select(x => $"{Movies.First(m => m.MovieId == x.Key).Title},{x.Item2:F2}");
-
-            File.WriteAllLines(path, finalTop10);
-        }
-
-        private void GenerateTop10ByGenreThreaded(List<List<Rating>> chunks, string genre, string path)
-        {
-            var genreMovies = Movies.Where(m => m.Genres.Contains(genre)).Select(m => m.MovieId).ToHashSet();
-            var partialResults = new List<(int MovieId, double Avg)>();
-
-            foreach (var chunk in chunks)
-                partialResults.AddRange(chunk.Where(r => genreMovies.Contains(r.MovieId))
-                                            .GroupBy(r => r.MovieId)
-                                            .Select(g => (g.Key, g.Average(r => r.Score))));
-
-            var finalTop10 = partialResults.GroupBy(x => x.MovieId)
-                                           .Select(g => (g.Key, g.Average(x => x.Avg)))
-                                           .OrderByDescending(x => x.Item2)
-                                           .Take(10)
-                                           .Select(x => $"{Movies.First(m => m.MovieId == x.Key).Title},{x.Item2:F2}");
-
-            File.WriteAllLines(path, finalTop10);
+            return _tags
+                .GroupBy(t => t.MovieId)
+                .Select(g => new
+                {
+                    MovieId = g.Key,
+                    Count = g.Count()
+                })
+                .OrderByDescending(x => x.Count)
+                .Take(10)
+                .Select(x => (_movies.FirstOrDefault(m => m.Id == x.MovieId)?.Title ?? "Unknown", (double)x.Count))
+                .ToList();
         }
     }
 }
